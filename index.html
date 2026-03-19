@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AI Soldier Command Center</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:'Segoe UI',Arial,sans-serif;background:linear-gradient(135deg,#1e3a8a 0%,#3b82f6 50%,#1e40af 100%);color:#f8fafc;min-height:100vh;padding:20px;}
+        .container{max-width:1400px;margin:0 auto;}
+        h1{text-align:center;color:white;font-size:2.8em;margin-bottom:8px;text-shadow:0 4px 20px rgba(0,0,0,0.4);font-weight:800;}
+        .subtitle{text-align:center;color:#e0e7ff;margin-bottom:35px;font-size:1.2em;letter-spacing:0.5px;}
+        
+        .status{text-align:center;margin:20px 0;padding:15px;border-radius:12px;font-weight:700;font-size:16px;box-shadow:0 4px 15px rgba(0,0,0,0.2);}
+        .status.connected{background:linear-gradient(135deg,#10b981,#059669);color:white;border:2px solid #047857;}
+        .status.disconnected{background:linear-gradient(135deg,#ef4444,#dc2626);color:white;border:2px solid #b91c1c;}
+        
+        .controls{text-align:center;margin:30px 0;}
+        button{padding:14px 28px;margin:6px;border:none;border-radius:30px;font-size:16px;font-weight:700;color:white;cursor:pointer;transition:all 0.3s;box-shadow:0 6px 20px rgba(0,0,0,0.3);}
+        .btn-add{background:linear-gradient(45deg,#10b981,#059669);box-shadow:0 6px 25px rgba(16,185,129,0.5);}
+        .btn-clear{background:linear-gradient(45deg,#ef4444,#dc2626);box-shadow:0 6px 25px rgba(239,68,68,0.5);}
+        button:hover{transform:translateY(-3px);box-shadow:0 10px 30px rgba(0,0,0,0.4);}
+        
+        .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px;margin:35px 0;}
+        .stat-card{background:rgba(255,255,255,0.1);backdrop-filter:blur(15px);padding:25px;border-radius:20px;text-align:center;box-shadow:0 12px 35px rgba(0,0,0,0.25);border:1px solid rgba(255,255,255,0.2);}
+        .stat-number{font-size:3em;font-weight:800;color:#fef3c7;text-shadow:0 2px 10px rgba(0,0,0,0.3);}
+        .stat-label{font-size:15px;color:#e0e7ff;margin-top:8px;letter-spacing:1px;text-transform:uppercase;}
+        
+        .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:25px;}
+        .card{background:rgba(255,255,255,0.95);border-radius:25px;padding:30px;position:relative;overflow:hidden;box-shadow:0 15px 45px rgba(0,0,0,0.3);transition:all 0.4s;}
+        .card:hover{transform:translateY(-8px) scale(1.02);}
+        
+        /* RISK LEVEL BORDERS + BADGES */
+        .card.high-risk{border-top:8px solid #ef4444;border-image:linear-gradient(90deg,#ef4444,#dc2626) 1;}
+        .card.medium-risk{border-top:8px solid #f59e0b;border-image:linear-gradient(90deg,#f59e0b,#d97706) 1;}
+        .card.low-risk{border-top:8px solid #10b981;border-image:linear-gradient(90deg,#10b981,#059669) 1;}
+        
+        .risk-badge{position:absolute;top:25px;right:25px;padding:12px 20px;border-radius:30px;font-size:14px;font-weight:800;color:white;text-transform:uppercase;letter-spacing:1px;box-shadow:0 8px 25px rgba(0,0,0,0.4);z-index:2;}
+        .risk-badge.high-risk{background:linear-gradient(135deg,#ef4444,#dc2626);box-shadow:0 8px 30px rgba(239,68,68,0.6);}
+        .risk-badge.medium-risk{background:linear-gradient(135deg,#f59e0b,#d97706);box-shadow:0 8px 30px rgba(245,158,11,0.6);}
+        .risk-badge.low-risk{background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 8px 30px rgba(16,185,129,0.6);}
+        
+        .card-title{font-weight:800;font-size:24px;margin-bottom:20px;color:#1e293b;letter-spacing:0.5px;}
+        .vital{display:flex;justify-content:space-between;margin:16px 0;font-size:16px;border-bottom:1px solid #e2e8f0;padding-bottom:12px;}
+        .vital:last-child{border-bottom:none;padding-bottom:0;}
+        .vital-label{font-weight:600;color:#475569;}
+        .vital-value{font-weight:800;color:#1e293b;font-family:'Courier New',monospace;}
+        
+        .risk-meter{display:flex;align-items:center;gap:12px;margin:20px 0;}
+        .meter-bar{background:#e2e8f0;height:12px;border-radius:20px;overflow:hidden;flex:1;}
+        .meter-fill{position:relative;height:100%;transition:width 1s ease;border-radius:20px;}
+        .meter-fill.high-risk{background:linear-gradient(90deg,#ef4444,#dc2626);box-shadow:0 0 20px rgba(239,68,68,0.5);}
+        .meter-fill.medium-risk{background:linear-gradient(90deg,#f59e0b,#d97706);box-shadow:0 0 20px rgba(245,158,11,0.5);}
+        .meter-fill.low-risk{background:linear-gradient(90deg,#10b981,#059669);box-shadow:0 0 20px rgba(16,185,129,0.5);}
+        
+        .timestamp{margin-top:20px;padding:12px;background:linear-gradient(135deg,#f8fafc,#f1f5f9);border-radius:20px;font-size:14px;color:#64748b;text-align:center;font-family:monospace;}
+        
+        .empty{grid-column:1/-1;text-align:center;color:white;padding:80px 50px;background:linear-gradient(135deg,rgba(255,255,255,0.15),rgba(255,255,255,0.05));border-radius:30px;backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.2);}
+        .empty h2{font-size:2.5em;margin-bottom:20px;}
+        
+        @media(max-width:768px){.grid{grid-template-columns:1fr;gap:20px;}.stats{grid-template-columns:repeat(2,1fr);gap:15px;}}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🇮🇳 AI Soldier Command Center</h1>
+        <p class="subtitle">Enhanced Risk Monitoring Dashboard - Real-time Firebase sync</p>
+
+        <div id="status" class="status disconnected">🔄 Connecting to Firebase Realtime Database...</div>
+
+        <div class="controls">
+            <button class="btn-add" onclick="deploySquad()">🚀 Deploy Full Squad (10 Soldiers)</button>
+            <button class="btn-add" onclick="addTestSoldier()">➕ Add Single Soldier</button>
+            <button class="btn-clear" onclick="clearAllData()">🗑️ Clear All Data</button>
+        </div>
+
+        <div class="stats" id="statsGrid" style="display:none;">
+            <div class="stat-card">
+                <div id="stat-total" class="stat-number">0</div>
+                <div class="stat-label">Total Soldiers</div>
+            </div>
+            <div class="stat-card">
+                <div id="stat-high" class="stat-number">0</div>
+                <div class="stat-label">High Risk</div>
+            </div>
+            <div class="stat-card">
+                <div id="stat-medium" class="stat-number">0</div>
+                <div class="stat-label">Medium Risk</div>
+            </div>
+            <div class="stat-card">
+                <div id="stat-low" class="stat-number">0</div>
+                <div class="stat-label">Low Risk</div>
+            </div>
+        </div>
+
+        <div id="soldierGrid" class="grid">
+            <div class="empty">
+                <h2>🎖️ Command Center Ready!</h2>
+                <p>Deploy squad to see real-time soldier monitoring with enhanced risk levels<br><strong>Firebase path:</strong> <code>soldiers/{id}</code></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBn8M023ZJfw2VdLQD8uMXPA80MEr5kzS0",
+            authDomain: "ai-power-soldier.firebaseapp.com",
+            databaseURL: "https://ai-power-soldier-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "ai-power-soldier",
+            storageBucket: "ai-power-soldier.firebasestorage.app",
+            messagingSenderId: "681584684887",
+            appId: "1:681584684887:web:b28edb6228b25a51165812"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const soldiersRef = db.ref('soldiers'); // ✅ FIXED: soldiers (plural)
+        const statusEl = document.getElementById('status');
+        const gridEl = document.getElementById('soldierGrid');
+        const statsGrid = document.getElementById('statsGrid');
+
+        // 🔥 ENHANCED LIVE LISTENER
+        soldiersRef.on('value', (snapshot) => {
+            const data = snapshot.val();
+            console.log('🔥 Soldiers Data:', data);
+            
+            if (data) {
+                updateEnhancedDashboard(data);
+                statusEl.textContent = `✅ LIVE - ${Object.keys(data).length} soldiers online`;
+                statusEl.className = 'status connected';
+                statsGrid.style.display = 'grid';
+            } else {
+                showEmptyState();
+                statusEl.textContent = '⚠️ Connected - Deploy squad to begin monitoring';
+                statusEl.className = 'status connected';
+            }
+        }, (error) => {
+            console.error('❌ Firebase Error:', error);
+            statusEl.textContent = '❌ Permission Denied - Check Firebase Rules';
+            statusEl.className = 'status disconnected';
+        });
+
+        function updateEnhancedDashboard(soldiers) {
+            const soldierList = Object.entries(soldiers);
+            const stats = { high: 0, medium: 0, low: 0 };
+            
+            // Calculate risk stats
+            soldierList.forEach(([id, soldier]) => {
+                const riskNum = Number(soldier.risk || 0);
+                const riskLevel = riskNum >= 7 ? 'high' : riskNum >= 4 ? 'medium' : 'low';
+                stats[riskLevel]++;
+            });
+            
+            // Update stats
+            document.getElementById('stat-total').textContent = soldierList.length;
+            document.getElementById('stat-high').textContent = stats.high || 0;
+            document.getElementById('stat-medium').textContent = stats.medium || 0;
+            document.getElementById('stat-low').textContent = stats.low || 0;
+
+            if (soldierList.length === 0) {
+                showEmptyState();
+                return;
+            }
+
+            // 🔥 ENHANCED CARDS WITH RISK VISUALIZATION
+            gridEl.innerHTML = soldierList.map(([key, soldier]) => {
+                const riskNum = Number(soldier.risk || 0);
+                const riskLevel = riskNum >= 7 ? 'high-risk' : riskNum >= 4 ? 'medium-risk' : 'low-risk';
+                const riskPercent = Math.min((riskNum / 10) * 100, 100);
+                
+                return `
+                    <div class="card ${riskLevel}">
+                        <div class="risk-badge ${riskLevel}">${riskLevel.toUpperCase()} RISK</div>
+                        <div class="card-title">${soldier.name || `Soldier ${key}`}</div>
+                        
+                        <div class="vital">
+                            <span class="vital-label">🆔 ID</span>
+                            <span class="vital-value">${soldier.id || key}</span>
+                        </div>
+                        
+                        <div class="vital">
+                            <span class="vital-label">📍 Status</span>
+                            <span class="vital-value">${soldier.status || 'active'}</span>
+                        </div>
+                        
+                        <div class="vital">
+                            <span class="vital-label">⚔️ Role</span>
+                            <span class="vital-value">${soldier.role || 'Rifleman'}</span>
+                        </div>
+                        
+                        <!-- 🔥 RISK METER -->
+                        <div class="risk-meter">
+                            <span style="font-weight:700;color:#1e293b;">Risk Level: ${riskNum}/10</span>
+                            <div class="meter-bar">
+                                <div class="meter-fill ${riskLevel}" style="width:${riskPercent}%"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="vital">
+                            <span class="vital-label">❤️ HR</span>
+                            <span class="vital-value">${soldier.hr || soldier.heartRate || 0} bpm</span>
+                        </div>
+                        
+                        <div class="vital">
+                            <span class="vital-label">😰 Stress</span>
+                            <span class="vital-value">${soldier.stress || 0}%</span>
+                        </div>
+                        
+                        <div class="timestamp">Updated: ${new Date().toLocaleString('en-IN')}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function showEmptyState() {
+            gridEl.innerHTML = `
+                <div class="empty">
+                    <h2>🎖️ No Active Soldiers</h2>
+                    <p>Click "Deploy Full Squad" for 10 realistic soldiers with proper risk levels<br>
+                    <strong>Firebase Path:</strong> <code>soldiers/S001</code>, <code>soldiers/S002</code>, etc.</p>
+                </div>
+            `;
+            statsGrid.style.display = 'none';
+        }
+
+        // 🔥 DEPLOY FULL SQUAD (10 soldiers with proper risk levels)
+        async function deploySquad() {
+            const squad = {
+                S001: {name:"Major Vikram Singh",id:"S001",status:"active",risk:2,role:"Commander",hr:74,stress:28},
+                S002: {name:"Captain Arjun Patel",id:"S002",status:"caution",risk:6,role:"Sniper",hr:96,stress:71},
+                S003: {name:"Lt. Ravi Kumar",id:"S003",status:"critical",risk:9,role:"Medic",hr:118,stress:89},
+                S004: {name:"Rifleman Deepak Sharma",id:"S004",status:"rest",risk:1,role:"Rifleman",hr:68,stress:22},
+                S005: {name:"Sgt. Priya Mehta",id:"S005",status:"active",risk:4,role:"Engineer",hr:82,stress:45},
+                S006: {name:"Cpl. Rohan Das",id:"S006",status:"caution",risk:7,role:"Scout",hr:105,stress:78},
+                S007: {name:"Pvt. Neha Gupta",id:"S007",status:"active",risk:3,role:"Rifleman",hr:79,stress:32},
+                S008: {name:"Lt. Karan Yadav",id:"S008",status:"critical",risk:8,role:"Medic",hr:112,stress:85},
+                S009: {name:"Sgt. Amit Joshi",id:"S009",status:"active",risk:5,role:"Heavy Weapons",hr:88,stress:52},
+                S010: {name:"Cpl. Sonia Rao",id:"S010",status:"rest",risk:0,role:"Communications",hr:72,stress:18}
+            };
+            
+            await soldiersRef.set(squad);
+            console.log('✅ Full squad deployed!');
+        }
+
+        // 🔥 SINGLE TEST SOLDIER
+        function addTestSoldier() {
+            const id = Date.now().toString().slice(-3);
+            const risk = Math.floor(Math.random() * 10);
+            
+            const soldierData = {
+                name: `Rifleman-${id}`,
+                id: `S${id.padStart(3,'0')}`,
+                status: ['active','caution','critical','rest'][Math.floor(Math.random()*4)],
+                risk: risk,
+                role: ['Rifleman','Sniper','Medic','Commander','Engineer'][Math.floor(Math.random()*5)],
+                hr: Math.floor(60 + Math.random() * 60),
+                stress: Math.floor(10 + Math.random() * 80)
+            };
+
+            db.ref(`soldiers/S${id.padStart(3,'0')}`).set(soldierData)
+                .then(() => console.log('✅ Soldier added:', soldierData));
+        }
+
+        // 🔥 CLEAR ALL
+        function clearAllData() {
+            if(confirm('Clear ALL soldiers from Firebase?')) {
+                soldiersRef.remove()
+                    .then(() => console.log('🗑️ All soldiers cleared'));
+            }
+        }
+    </script>
+</body>
+</html>
